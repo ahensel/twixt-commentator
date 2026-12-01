@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { InProgress } = require('../models');
 const { visitGame, sleep } = require('./helpers');
+const VARIANTS = ['DEFAULT', 'SIZE8', 'SIZE9', 'SIZE10', 'SIZE12', 'SIZE14', 'SIZE16', 'SIZE18', 'SIZE20', 'SIZE22', 'SIZE30', 'SIZE48'];
 
 // Runs daily at 05:30 UTC.
 //
@@ -27,7 +28,7 @@ cron.schedule('30 5 * * *', async () => {
 
   const state = readLastSeen();
 
-  for (const variant of ['DEFAULT', 'SIZE30', 'SIZE48']) {
+  for (const variant of VARIANTS) {
     const { toVisit, newestGid, fetchError } = await fetchNewGames(variant, state[variant]);
 
     if (newestGid === undefined) {
@@ -76,7 +77,7 @@ cron.schedule('30 5 * * *', async () => {
   if (inProgressInDb !== undefined) {
     const toVisit = new Set();
 
-    for (const variant of ['DEFAULT', 'SIZE30', 'SIZE48']) {
+    for (const variant of VARIANTS) {
       const games = await fetchAllOngoingGames(variant);
       if (games === null) continue;
 
