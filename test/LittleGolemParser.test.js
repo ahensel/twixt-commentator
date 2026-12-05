@@ -542,5 +542,36 @@ describe('LittleGolemParser', () => {
       });
       expect(parser48.getBoardSize()).toBe(48);
     });
+
+    test('parses board size from first move jmove for DEFAULT variant', () => {
+      const parserSize8 = new LittleGolemParser({
+        variant: 'DEFAULT',
+        moves: [
+          { nmove: 0, plid: 1, movetime: 1796417477430, jmove: 'twixt-lg-v1:size=8', dmove: '' }
+        ],
+        players: [{ player: {} }, { player: {} }]
+      });
+      expect(parserSize8.getBoardSize()).toBe(8);
+    });
+
+    test('defaults to size 24 when DEFAULT jmove is empty', () => {
+      const parser = new LittleGolemParser({
+        variant: 'DEFAULT',
+        moves: [
+          { nmove: 0, plid: 1, movetime: 1796417477430, jmove: '', dmove: '' }
+        ],
+        players: [{ player: {} }, { player: {} }]
+      });
+      expect(parser.getBoardSize()).toBe(24);
+    });
+
+    test('defaults to size 24 when DEFAULT game has no moves', () => {
+      const parser = new LittleGolemParser({
+        variant: 'DEFAULT',
+        moves: [],
+        players: [{ player: {} }, { player: {} }]
+      });
+      expect(parser.getBoardSize()).toBe(24);
+    });
   });
 });

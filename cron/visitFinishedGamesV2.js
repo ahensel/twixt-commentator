@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { InProgress } = require('../models');
 const { visitGame, sleep } = require('./helpers');
-const VARIANTS = ['DEFAULT', 'SIZE8', 'SIZE9', 'SIZE10', 'SIZE12', 'SIZE14', 'SIZE16', 'SIZE18', 'SIZE20', 'SIZE22', 'SIZE30', 'SIZE48'];
+const VARIANTS = ['DEFAULT', 'SIZE30', 'SIZE48'];
 
 // Runs daily at 05:30 UTC.
 //
