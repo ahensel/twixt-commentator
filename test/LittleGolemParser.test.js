@@ -454,6 +454,54 @@ describe('LittleGolemParser', () => {
       });
     });
 
+    test('handles status: 2 game ending in resignation without appending a forfeit (regression: game 2307130)', () => {
+      const resignedStatus2Json = {"gid":2307130,"gtid":"twixt","variant":"DEFAULT","players":[{"player":{"plid":157259,"real_name":"kumada","membership":false,"country":"0"},"rating":1500,"deviation":60,"rating_available":false,"rank_available":false},{"player":{"plid":158038,"real_name":"sakuya","membership":false,"country":""},"rating":1500,"deviation":60,"rating_available":false,"rank_available":false}],"status":2,"results":[0,2],"onmove":157259,"expire_time":1652345664419,"chngr":[0,0],"moves":[{"nmove":0,"plid":1,"movetime":1650800538906,"jmove":"","dmove":""},{"nmove":1,"plid":157259,"movetime":1650800584659,"jmove":"mm","dmove":"m13"},{"nmove":2,"plid":158038,"movetime":1650800640694,"jmove":"ll","dmove":"l12"},{"nmove":3,"plid":157259,"movetime":1650800681774,"jmove":"nk","dmove":"n11"},{"nmove":4,"plid":158038,"movetime":1650800695567,"jmove":"mq","dmove":"m17"},{"nmove":5,"plid":157259,"movetime":1650800708675,"jmove":"lo","dmove":"l15"},{"nmove":6,"plid":158038,"movetime":1650800724107,"jmove":"iq","dmove":"i17"},{"nmove":7,"plid":157259,"movetime":1650800805517,"jmove":"or","dmove":"o18"},{"nmove":8,"plid":158038,"movetime":1650800859934,"jmove":"op","dmove":"o16"},{"nmove":9,"plid":157259,"movetime":1650800915353,"jmove":"hq","dmove":"h17"},{"nmove":10,"plid":158038,"movetime":1650800944597,"jmove":"im","dmove":"i13"},{"nmove":11,"plid":157259,"movetime":1650801040402,"jmove":"ju","dmove":"j21"},{"nmove":12,"plid":158038,"movetime":1650801068387,"jmove":"kr","dmove":"k18"},{"nmove":13,"plid":157259,"movetime":1650801086747,"jmove":"jp","dmove":"j16"},{"nmove":14,"plid":158038,"movetime":1650801119843,"jmove":"hu","dmove":"h21"},{"nmove":15,"plid":157259,"movetime":1650801135345,"jmove":"is","dmove":"i19"},{"nmove":16,"plid":158038,"movetime":1650801162444,"jmove":"ng","dmove":"n7"},{"nmove":17,"plid":157259,"movetime":1650801211051,"jmove":"lg","dmove":"l7"},{"nmove":18,"plid":158038,"movetime":1650801228225,"jmove":"lh","dmove":"l8"},{"nmove":19,"plid":157259,"movetime":1650801343743,"jmove":"qh","dmove":"q8"},{"nmove":20,"plid":158038,"movetime":1650801432891,"jmove":"qd","dmove":"q4"},{"nmove":21,"plid":157259,"movetime":1650801506507,"jmove":"te","dmove":"t5"},{"nmove":22,"plid":158038,"movetime":1650801580785,"jmove":"tc","dmove":"t3"},{"nmove":23,"plid":157259,"movetime":1650801661049,"jmove":"ta","dmove":"t1"},{"nmove":24,"plid":158038,"movetime":1650801691368,"jmove":"se","dmove":"s5"},{"nmove":25,"plid":157259,"movetime":1650801794597,"jmove":"sg","dmove":"s7"},{"nmove":26,"plid":158038,"movetime":1650801810811,"jmove":"vd","dmove":"v4"},{"nmove":27,"plid":157259,"movetime":1650801854740,"jmove":"gg","dmove":"g7"},{"nmove":28,"plid":158038,"movetime":1650801906001,"jmove":"em","dmove":"e13"},{"nmove":29,"plid":157259,"movetime":1650802017496,"jmove":"ik","dmove":"i11"},{"nmove":30,"plid":158038,"movetime":1650802083547,"jmove":"jk","dmove":"j11"},{"nmove":31,"plid":157259,"movetime":1650802135035,"jmove":"hm","dmove":"h13"},{"nmove":32,"plid":158038,"movetime":1650802158591,"jmove":"gn","dmove":"g14"},{"nmove":33,"plid":157259,"movetime":1650802292902,"jmove":"cl","dmove":"c12"},{"nmove":34,"plid":158038,"movetime":1650802331425,"jmove":"cn","dmove":"c14"},{"nmove":35,"plid":157259,"movetime":1650802534966,"jmove":"lj","dmove":"l10"},{"nmove":36,"plid":158038,"movetime":1650802564917,"jmove":"kj","dmove":"k10"},{"nmove":37,"plid":157259,"movetime":1652345664413,"jmove":"resign","dmove":"resign"}],"messages":[],"ulid":"01M9RJ5TZ94TN5C2EQ4HCMXCZT","time":[1584000000,864000000],"points":[0,0],"tournament":"FR","trnid":""};
+
+      const parser = new LittleGolemParser(resignedStatus2Json);
+      expect(parser.isCompleted()).toBe(true);
+      expect(parser.getResultChar()).toBe('R');
+
+      const board = parser.getTwixtBoard();
+      expect(board.isResignation()).toBe(true);
+      expect(board.isForfeit()).toBe(false);
+      expect(board.winner()).toBe(2);
+
+      const moves = parser.getMovesList();
+      expect(moves.length).toBe(37);
+      expect(moves[36]).toBeInstanceOf(ResignMove);
+      expect(moves[36].player).toBe(1);
+    });
+
+    test('handles status: 2 game ending in draw without appending a forfeit', () => {
+      const drawStatus2Json = {
+        gtid: 'twixt',
+        status: 2,
+        variant: 'DEFAULT',
+        results: [1, 1],
+        players: [
+          { player: { plid: 101, real_name: 'Alice' } },
+          { player: { plid: 102, real_name: 'Bob' } }
+        ],
+        moves: [
+          { nmove: 0, dmove: '' },
+          { nmove: 1, dmove: 'f4' },
+          { nmove: 2, dmove: 'e5' },
+          { nmove: 3, dmove: 'draw' }
+        ]
+      };
+
+      const parser = new LittleGolemParser(drawStatus2Json);
+      expect(parser.getResultChar()).toBe('D');
+
+      const board = parser.getTwixtBoard();
+      expect(board.isDraw()).toBe(true);
+      expect(board.isForfeit()).toBe(false);
+
+      const moves = parser.getMovesList();
+      expect(moves.length).toBe(3);
+      expect(moves[2]).toBeInstanceOf(DrawMove);
+    });
+
     test('handles draw correctly', () => {
       const parser = new LittleGolemParser('f4 e5 draw', {
         player1: 'Alice', player2: 'Bob', board_size: 24, result: 'D'
@@ -484,6 +532,7 @@ describe('LittleGolemParser', () => {
       expect(parser.getResultChar()).toBe('L');
 
       const board = parser.getTwixtBoard();
+      expect(board.isForfeit()).toBe(false);
       expect(board.hasWonPlayer(1)).toBe(true);
       expect(board.hasWonPlayer(2)).toBe(false);
       expect(board.winner()).toBe(1);
@@ -509,6 +558,7 @@ describe('LittleGolemParser', () => {
       expect(parser.isGameLostOnMoves()).toBe(true);
 
       const board = parser.getTwixtBoard();
+      expect(board.isForfeit()).toBe(false);
       expect(board.hasWonPlayer(1)).toBe(true);
       expect(board.winner()).toBe(1);
 
