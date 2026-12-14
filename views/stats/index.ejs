@@ -132,7 +132,17 @@ so the percentages are directly comparable.</p>
       }
       cell.textContent = data.lgTotal.toLocaleString();
       cell.classList.remove('lg-total-loading');
-      coverageCell.textContent = ((cached / data.lgTotal) * 100).toFixed(2) + '%';
+
+      const pct = (cached / data.lgTotal) * 100;
+      let coverageText;
+      if (cached === data.lgTotal) {
+        coverageText = '100';
+      } else if (pct >= 99.99) {
+        coverageText = '99.99';
+      } else {
+        coverageText = pct.toFixed(2);
+      }
+      coverageCell.textContent = coverageText + '%';
       coverageRow.style.display = '';
     })
     .catch(function (err) {
