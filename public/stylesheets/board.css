@@ -526,7 +526,8 @@ span.user-moves {
   user-select: none;
   font-size: 1rem;
   margin-right: 4px;
-  width: 13px;
+  min-width: 1.2em;
+  text-align: center;
 }
 
 #comments {
