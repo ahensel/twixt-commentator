@@ -7,7 +7,7 @@ const GRID = {
 };
 GRID.ZERO = GRID.MARGIN - GRID.SPACING / 2;
 const PEG = {
-  SIZE: parseInt(styles.getPropertyValue('--peg-size'), 10),
+  RADIUS: parseInt(styles.getPropertyValue('--peg-size'), 10) / 2,
   IMAGES: ['blackpeg', 'whitepeg']
 };
 const LINK = {
@@ -670,7 +670,8 @@ function nextTurn() {
     // The user branched off the main line.
     GameState.currentMoves.recordUserMove(edit);
   }
-  flipTurn();
+  GameState.flipTurn();
+  showTurn();
   updateSwapButton();
   if (GameState.hasLinkRemoval()) {
     drawLinkableMarkersInBox(1, 1, GameState.board.size, GameState.board.size, GameState.turn);
@@ -690,11 +691,6 @@ function setPlayerLabels(colorsSwapped = false) {
 
 function showTurn() {
   document.getElementById('turn').innerHTML = `${['Black', 'White'][GameState.turn]}'s turn:`;
-}
-
-function flipTurn() {
-  GameState.flipTurn();
-  showTurn();
 }
 
 // ─── Clipboard ────────────────────────────────────────────────────────────────
@@ -775,7 +771,7 @@ function getRemovableLink(pixelX, pixelY, color) {
 function isPegSpot(pixelX, pixelY) {
   const xd = xDelta(pixelX);
   const yd = yDelta(pixelY);
-  return (xd * xd + yd * yd) < (PEG.SIZE * PEG.SIZE / 4 + 1);
+  return (xd * xd + yd * yd) < (PEG.RADIUS * PEG.RADIUS + 1);
 }
 
 function getPegId(peg) {
@@ -785,7 +781,7 @@ function getPegId(peg) {
 function drawPeg(peg) {
   const pegElement = addPiece(
     PEG.IMAGES[peg.color], getPegId(peg),
-    xPixels(peg.x) - (PEG.SIZE/2), yPixels(peg.y) - (PEG.SIZE/2)
+    xPixels(peg.x) - PEG.RADIUS, yPixels(peg.y) - PEG.RADIUS
   );
   eraseCrosshair();
   overlayNewPegMarker(pegElement, peg.color);
@@ -810,7 +806,7 @@ function drawLinkableMarkersInBox(minX, minY, maxX, maxY, color) {
         const markerName = getMarkerName(x, y);
         if (!document.getElementById(markerName)) {
           addPiece('linkablemarker', markerName,
-            xPixels(x) - (PEG.SIZE/2), yPixels(y) - (PEG.SIZE/2));
+            xPixels(x) - PEG.RADIUS, yPixels(y) - PEG.RADIUS);
           BoardInteraction.numLinkableMarkers++;
         }
       }
@@ -859,8 +855,8 @@ function drawCrosshair(x, y) {
   if (ch) {
     const leftPos = xPixels(x);
     const topPos  = yPixels(y);
-    ch.style.left = `${leftPos - PEG.SIZE/2}px`;
-    ch.style.top  = `${topPos - PEG.SIZE/2}px`;
+    ch.style.left = `${leftPos - PEG.RADIUS}px`;
+    ch.style.top  = `${topPos - PEG.RADIUS}px`;
     ch.classList.remove('hidden');
     drawTickMarks(leftPos, topPos, 'tick-mouse-hole');
     drawGhostLinks(x, y);
