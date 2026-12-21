@@ -1,4 +1,4 @@
-const { firstJsonValue } = require('../routes/game');
+const { firstJsonValue } = require('../lib/littleGolemClient');
 
 describe('firstJsonValue', () => {
   it('returns a single JSON object unchanged', () => {
