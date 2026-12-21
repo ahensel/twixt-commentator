@@ -16,13 +16,39 @@ function httpsGet(host, path) {
   });
 }
 
+// Extract the first complete JSON value from a string that may contain
+// duplicate JSON objects concatenated together. String-aware so that a
+// '}{' sequence appearing inside a string value (e.g. a jmove field like
+// "}{") is not mistaken for the boundary between two objects.
+function firstJsonValue(text) {
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inString) {
+      if (escaped) { escaped = false; }
+      else if (ch === '\\') { escaped = true; }
+      else if (ch === '"') { inString = false; }
+      continue;
+    }
+    if (ch === '"') { inString = true; }
+    else if (ch === '{' || ch === '[') { depth++; }
+    else if (ch === '}' || ch === ']') {
+      depth--;
+      if (depth === 0) return text.slice(0, i + 1);
+    }
+  }
+  return text;
+}
+
 async function getGameFromLittleGolem(gameNumber) {
   try {
     const response = await httpsGet('api.littlegolem.net', `/games/gamedetail/${gameNumber}`);
     if (response.statusCode !== 200 || !response.body || response.body.trim() === '') return null;
 
     // The API sometimes returns duplicate JSON objects concatenated — take the first.
-    const firstJson = response.body.trim().replace(/}\s*\{[\s\S]*$/, '}');
+    const firstJson = firstJsonValue(response.body.trim());
     const apiJson = JSON.parse(firstJson);
 
     if (apiJson.gtid !== 'twixt') return null;
