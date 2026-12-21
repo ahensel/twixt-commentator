@@ -379,28 +379,31 @@ router.get('/player-stats/players', async (req, res) => {
   }
 });
 
-// JSON endpoint: returns all non-forfeit games involving the given player_id.
+// JSON endpoint: returns games involving the given player_id.
 // Response: [{ id, player1_id, player2_id, winner, player1, player2 }, ...]
 //   ordered by id DESC so the client can take the first occurrence of each
 //   opponent's name as their most recent known name.
+// By default forfeited games (result = 'F') are excluded; pass
+// include_forfeits=1 to include them.
 router.get('/player-stats/games', async (req, res) => {
   const playerId = parseInt(req.query.player_id, 10);
   if (!playerId || isNaN(playerId)) {
     return res.status(400).json({ error: 'player_id query parameter is required' });
   }
+  const includeForfeits = req.query.include_forfeits === '1';
   try {
     const [rows] = await sequelize.query(`
       SELECT id, player1_id, player2_id, winner, player1, player2, board_size
       FROM games
       WHERE (player1_id = :pid OR player2_id = :pid)
         AND lg_game_num IS NOT NULL
-        AND result != 'F'
+        AND (:includeForfeits = 1 OR result != 'F')
         AND result IS NOT NULL
         AND player1_id IS NOT NULL
         AND player2_id IS NOT NULL
         AND player1_id != player2_id
       ORDER BY id DESC
-    `, { replacements: { pid: playerId } });
+    `, { replacements: { pid: playerId, includeForfeits: includeForfeits ? 1 : 0 } });
     res.json(rows);
   } catch (err) {
     console.error(err);

@@ -4,7 +4,7 @@
 <h2>Twixt Commentator — Player Stats</h2>
 
 <p>Select a player to view their win-loss-draw record against each opponent.
-  Forfeits are excluded.</p>
+  Forfeits are excluded by default; click on "Include forfeits" to count them.</p>
 
 <form id="player-stats-form" method="get" action="/stats/player-stats" autocomplete="off">
   <div class="ps-form-row">
@@ -43,6 +43,11 @@
       id="view-btn"
       class="ps-view-btn"
     >View</button>
+
+    <label class="ps-forfeit-label">
+      <input type="checkbox" id="include-forfeits" name="include_forfeits" value="1"<%= params.include_forfeits ? ' checked' : '' %>>
+      Include forfeits
+    </label>
 
     <span id="player-status" class="ps-status"></span>
   </div>
@@ -278,6 +283,7 @@
   const errorEl     = document.getElementById('wld-error');
   const boardSizeNoteEl = document.getElementById('board-size-note');
   const sizeFilterEl    = document.getElementById('board-size-filter');
+  const forfeitCheckbox  = document.getElementById('include-forfeits');
 
   // Board-size filter state (null → show all sizes)
   let allGames     = [];
@@ -291,29 +297,43 @@
   let sortCol = 'total';
   let sortAsc = false; // default: Total descending (most-played first)
 
-  fetch('/stats/player-stats/games?player_id=' + playerId)
-    .then(function (r) {
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return r.json();
-    })
-    .then(function (games) {
-      loadingEl.style.display = 'none';
-      const rows = buildRows(games, playerId);
-      if (!rows.length) {
-        errorEl.textContent = 'No non-forfeited games found for this player.';
+  // Fetch the player's games and re-render the table. Forfeits are excluded
+  // unless the checkbox is ticked; toggling it re-fetches, which can also
+  // change the set of board sizes available.
+  function loadGames() {
+    const url = '/stats/player-stats/games?player_id=' + playerId +
+      (forfeitCheckbox.checked ? '&include_forfeits=1' : '');
+    fetch(url)
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(function (games) {
+        loadingEl.style.display = 'none';
+        errorEl.style.display = 'none';
+        const rows = buildRows(games, playerId);
+        if (!rows.length) {
+          tableWrapEl.style.display = 'none';
+          errorEl.textContent = forfeitCheckbox.checked
+            ? 'No games found for this player.'
+            : 'No non-forfeited games found for this player.';
+          errorEl.style.display = '';
+          return;
+        }
+        allGames = games;
+        setupBoardSizeControls(boardSizesOf(games));
+        renderTable(rows);
+        tableWrapEl.style.display = '';
+      })
+      .catch(function (err) {
+        if (loadingEl) loadingEl.style.display = 'none';
+        errorEl.textContent = 'Failed to load games: ' + err.message;
         errorEl.style.display = '';
-        return;
-      }
-      allGames = games;
-      setupBoardSizeControls(boardSizesOf(games));
-      renderTable(rows);
-      tableWrapEl.style.display = '';
-    })
-    .catch(function (err) {
-      if (loadingEl) loadingEl.style.display = 'none';
-      errorEl.textContent = 'Failed to load games: ' + err.message;
-      errorEl.style.display = '';
-    });
+      });
+  }
+
+  forfeitCheckbox.addEventListener('change', loadGames);
+  loadGames();
 
   // ── Data processing ───────────────────────────────────────────────────────
 
@@ -381,6 +401,7 @@
    * games have a recorded board size.
    */
   function setupBoardSizeControls(sizes) {
+    selectedSize = null; // the game set may have changed; reset to "All"
     if (sizes.length === 1) {
       boardSizeNoteEl.textContent = '<%= params.player_display %> has only played on size ' + sizes[0] + '.';
       boardSizeNoteEl.style.display = '';
@@ -456,7 +477,7 @@
     summaryEl.textContent =
       opponents + ' opponent' + (opponents === 1 ? '' : 's') +
       ', ' + totalGames.toLocaleString() + ' game' + (totalGames === 1 ? '' : 's') +
-      ' (forfeits excluded)';
+      (forfeitCheckbox.checked ? ' (forfeits included)' : ' (forfeits excluded)');
 
     // Tbody
     tbodyEl.innerHTML = '';
