@@ -48,6 +48,7 @@
       <input type="checkbox" id="include-forfeits" name="include_forfeits" value="1"<%= params.include_forfeits ? ' checked' : '' %>>
       Include forfeits
     </label>
+    <span id="forfeit-spinner" class="spinner" style="display:none;" aria-label="Loading games"></span>
 
     <span id="player-status" class="ps-status"></span>
   </div>
@@ -281,6 +282,7 @@
   const boardSizeNoteEl = document.getElementById('board-size-note');
   const sizeFilterEl    = document.getElementById('board-size-filter');
   const forfeitCheckbox  = document.getElementById('include-forfeits');
+  const forfeitSpinner   = document.getElementById('forfeit-spinner');
 
   // Board-size filter state (null → show all sizes)
   let allGames     = [];
@@ -300,6 +302,7 @@
   function loadGames() {
     const url = '/stats/player-stats/games?player_id=' + playerId +
       (forfeitCheckbox.checked ? '&include_forfeits=1' : '');
+    forfeitSpinner.style.display = '';
     fetch(url)
       .then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -307,6 +310,7 @@
       })
       .then(function (games) {
         loadingEl.style.display = 'none';
+        forfeitSpinner.style.display = 'none';
         errorEl.style.display = 'none';
         const rows = buildRows(games, playerId);
         if (!rows.length) {
@@ -324,6 +328,7 @@
       })
       .catch(function (err) {
         if (loadingEl) loadingEl.style.display = 'none';
+        forfeitSpinner.style.display = 'none';
         errorEl.textContent = 'Failed to load games: ' + err.message;
         errorEl.style.display = '';
       });
@@ -398,7 +403,10 @@
    * games have a recorded board size.
    */
   function setupBoardSizeControls(sizes) {
-    selectedSize = null; // the game set may have changed; reset to "All"
+    // Preserve the user's size selection across re-fetches (e.g. toggling
+    // "Include forfeits") when that size is still present; fall back to "All"
+    // only if the size no longer exists in the new game set.
+    if (selectedSize != null && !sizes.includes(selectedSize)) selectedSize = null;
     if (sizes.length === 1) {
       boardSizeNoteEl.textContent = '<%= params.player_display %> has only played on size ' + sizes[0] + '.';
       boardSizeNoteEl.style.display = '';
@@ -424,7 +432,7 @@
       radio.type  = 'radio';
       radio.name  = 'board-size-radio';
       radio.value = opt.value;
-      if (i === 0) radio.checked = true; // "All" is the default
+      if (selectedSize == null ? i === 0 : opt.value === String(selectedSize)) radio.checked = true;
 
       const label = document.createElement('label');
       label.style.cssText = 'margin-right:12px; cursor:pointer; white-space:nowrap;';
