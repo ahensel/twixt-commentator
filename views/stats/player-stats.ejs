@@ -299,10 +299,10 @@
   // Fetch the player's games and re-render the table. Forfeits are excluded
   // unless the checkbox is ticked; toggling it re-fetches, which can also
   // change the set of board sizes available.
-  function loadGames() {
+  function loadGames(showSpinner) {
     const url = '/stats/player-stats/games?player_id=' + playerId +
       (forfeitCheckbox.checked ? '&include_forfeits=1' : '');
-    forfeitSpinner.style.display = '';
+    if (showSpinner) forfeitSpinner.style.display = '';
     fetch(url)
       .then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -334,8 +334,8 @@
       });
   }
 
-  forfeitCheckbox.addEventListener('change', loadGames);
-  loadGames();
+  forfeitCheckbox.addEventListener('change', function () { loadGames(true); });
+  loadGames(false); // initial page load: no spinner, it's fast
 
   // ── Data processing ───────────────────────────────────────────────────────
 
