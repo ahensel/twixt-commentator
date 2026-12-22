@@ -452,19 +452,43 @@
     return games.filter(function (g) { return g.board_size === selectedSize; });
   }
 
+  // Implicit tiebreak order when the clicked column is equal: the remaining
+  // record columns, "best first". "Best" is win rate when sorting a wins-based
+  // column (W, Win %), most games when sorting a volume-based column (Total),
+  // and the fewest losses/draws when sorting a losses-based column (L, D).
+  // The opponent name (alphabetical) is always the final tiebreak.
+  const TIEBREAK_ORDER = {
+    w:     ['wp', 'total', 'l', 'd', 'name'],
+    wp:    ['w', 'total', 'l', 'd', 'name'],
+    total: ['wp', 'w', 'l', 'd', 'name'],
+    l:     ['wp', 'total', 'd', 'name'],
+    d:     ['wp', 'total', 'l', 'name'],
+    name:  ['total', 'wp', 'w', 'l', 'd'],
+  };
+
+  function compareCell(row, col) {
+    return col === 'name' ? row.name.toLowerCase() : row[col];
+  }
+
   function sortRows(rows) {
     const col = sortCol;
     const asc = sortAsc;
+    const rest = TIEBREAK_ORDER[col] || [];
     return rows.slice().sort(function (a, b) {
-      const av = col === 'name' ? a.name.toLowerCase() : a[col];
-      const bv = col === 'name' ? b.name.toLowerCase() : b[col];
+      const av = compareCell(a, col), bv = compareCell(b, col);
       if (av < bv) return asc ? -1 : 1;
       if (av > bv) return asc ? 1  : -1;
-      // Secondary sort: name ascending
-      if (col !== 'name') {
-        const an = a.name.toLowerCase(), bn = b.name.toLowerCase();
-        if (an < bn) return -1;
-        if (an > bn) return 1;
+      // Tiebreakers: same direction as the primary sort, except the final
+      // alphabetical name tiebreak, which is always ascending.
+      for (let i = 0; i < rest.length; i++) {
+        const rc = rest[i];
+        if (rc === 'name') {
+          const an = a.name.toLowerCase(), bn = b.name.toLowerCase();
+          if (an !== bn) return an < bn ? -1 : 1;
+        } else {
+          const ax = a[rc], bx = b[rc];
+          if (ax !== bx) return asc ? (ax < bx ? -1 : 1) : (ax < bx ? 1 : -1);
+        }
       }
       return 0;
     });
