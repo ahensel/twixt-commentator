@@ -62,9 +62,8 @@
 <%# W-L-D results area — populated by JS when player_id is present %>
 <div id="wld-area">
   <% if (params.player_id) { %>
-    <p id="wld-loading" class="ps-hint-text">
-      <span class="spinner"></span>
-      Loading games…
+    <p id="wld-loading">
+      <span class="spinner" aria-label="Loading games"></span>
     </p>
     <p id="wld-error" class="text-error ps-info-text" style="display:none;"></p>
     <div id="wld-table-wrap" style="display:none;">
