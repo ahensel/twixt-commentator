@@ -323,7 +323,7 @@
         }
         allGames = games;
         setupBoardSizeControls(boardSizesOf(games));
-        renderTable(rows);
+        renderTable(buildRows(filterGamesBySize(allGames), playerId));
         tableWrapEl.style.display = '';
       })
       .catch(function (err) {
