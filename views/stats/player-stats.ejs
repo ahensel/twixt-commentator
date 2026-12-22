@@ -115,7 +115,6 @@
     hiddenId.value = initialHiddenId;
   });
 
-  status.textContent = 'Loading players…';
   fetch('/stats/player-stats/players')
     .then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -123,7 +122,6 @@
     })
     .then(function (data) {
       allPlayers = data;
-      status.textContent = '';
 
       // If this page loaded with a pre-filled player name (e.g. the logged-in
       // user's own Little Golem name), resolve it against the player list:
