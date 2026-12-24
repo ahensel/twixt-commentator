@@ -863,6 +863,21 @@ function drawCrosshair(x, y) {
   }
 }
 
+// Shared anchor math for drawing links, used by drawLinkGeneral and
+// drawGhostLinks: given the two endpoints, returns the CSS orientation class
+// and the pixel position of the link's anchor div.
+function linkAnchor(x1, y1, x2, y2) {
+  const dx = Math.sign(y1 - y2) * (x1 - x2);
+  const orientation = ['wsw','ssw','','sse','ese'][dx + 2];
+  const [xOffset, yOffset] = Math.abs(dx) === 1 ?
+    [LINK.SHORT_OFFSET, LINK.LONG_OFFSET] : [LINK.LONG_OFFSET, LINK.SHORT_OFFSET];
+  return {
+    orientation,
+    leftPos: xPixels(Math.min(x1, x2)) + xOffset,
+    topPos: yPixels(Math.min(y1, y2)) + yOffset
+  };
+}
+
 // Ghost links: temporary grey links showing what would auto-connect if a peg
 // were placed at (x, y) for the current player.
 function drawGhostLinks(x, y) {
@@ -875,23 +890,9 @@ function drawGhostLinks(x, y) {
     const neighbor = board.getPeg(nx, ny);
     if (neighbor?.color === color && !neighbor.hasLink(-dx, -dy) &&
       !board.crossesExistingLink(x, y, nx, ny, color)) {
-        // Position using the same anchor logic as drawLinkGeneral.
-        const minX = Math.min(x, nx);
-        const minY = Math.min(y, ny);
-        const sdx = Math.sign(ny - y) * (nx - x);  // same sign logic as drawLinkGeneral's dx
-        const linkClass = ['wsw', 'ssw', '', 'sse', 'ese'][sdx + 2] + 'ghostlink';
-        const leftPos = xPixels(minX);
-        const topPos = yPixels(minY);
-        const div = document.createElement('div');
-        div.classList.add('piece', linkClass);
+        const { orientation, leftPos, topPos } = linkAnchor(x, y, nx, ny);
+        const div = makePiece(orientation + 'ghostlink', leftPos, topPos);
         div.dataset.ghostlink = '';
-        if (Math.abs(sdx) === 1) {
-          div.style.left = `${leftPos + LINK.SHORT_OFFSET}px`;
-          div.style.top = `${topPos + LINK.LONG_OFFSET}px`;
-        } else {
-          div.style.left = `${leftPos + LINK.LONG_OFFSET}px`;
-          div.style.top = `${topPos + LINK.SHORT_OFFSET}px`;
-        }
         document.getElementById('markerglass').appendChild(div);
     }
   });
@@ -977,29 +978,29 @@ function drawLinkGeneral(link, linkType) {
   const id = getLinkId(link, linkType);
   if (document.getElementById(id)) return;
 
-  const dx = Math.sign(link.peg1.y - link.peg2.y) * (link.peg1.x - link.peg2.x);
+  const { orientation, leftPos, topPos } =
+    linkAnchor(link.peg1.x, link.peg1.y, link.peg2.x, link.peg2.y);
 
-  const linkClass = ['wsw','ssw','','sse','ese'][dx+2] + linkType;
-  const leftPos = xPixels(link.minX());
-  const topPos = yPixels(link.minY());
-
-  if (Math.abs(dx) === 1) {
-    addPiece(linkClass, id, leftPos + LINK.SHORT_OFFSET, topPos + LINK.LONG_OFFSET);
-  } else {
-    addPiece(linkClass, id, leftPos + LINK.LONG_OFFSET, topPos + LINK.SHORT_OFFSET);
-  }
+  addPiece(orientation + linkType, id, leftPos, topPos);
 }
 
-function addPiece(className, id, leftPos, topPos) {
+// Creates a positioned .piece div. Callers decide the container and any
+// extra attributes (id, draggable, dataset, listeners).
+function makePiece(className, leftPos, topPos) {
   const div = document.createElement('div');
-  div.id = id;
-  div.draggable = false;
   div.classList.add('piece');
   if (className) div.classList.add(className);
   Object.assign(div.style, {
     left: `${leftPos}px`,
     top: `${topPos}px`
   });
+  return div;
+}
+
+function addPiece(className, id, leftPos, topPos) {
+  const div = makePiece(className, leftPos, topPos);
+  div.id = id;
+  div.draggable = false;
   div.addEventListener('contextmenu', e => e.preventDefault());
 
   BoardRenderer.boardglass().appendChild(div);
